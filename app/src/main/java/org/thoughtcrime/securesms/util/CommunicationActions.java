@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import org.signal.core.models.recipients.RecipientId;
 import org.signal.core.ui.permissions.Permissions;
 import org.signal.core.ui.view.DialogExtensionsKt;
 import org.signal.core.util.LinkActions;
@@ -51,7 +52,6 @@ import org.thoughtcrime.securesms.profiles.manage.UsernameRepository;
 import org.thoughtcrime.securesms.profiles.manage.UsernameRepository.UsernameLinkConversionResult;
 import org.thoughtcrime.securesms.proxy.ProxyBottomSheetFragment;
 import org.thoughtcrime.securesms.recipients.Recipient;
-import org.thoughtcrime.securesms.recipients.RecipientId;
 import org.thoughtcrime.securesms.service.webrtc.ActiveCallData;
 import org.thoughtcrime.securesms.service.webrtc.links.CallLinkRoomId;
 import org.thoughtcrime.securesms.sms.MessageSender;
@@ -59,6 +59,7 @@ import org.thoughtcrime.securesms.util.views.SimpleProgressDialog;
 import org.whispersystems.signalservice.api.push.UsernameLinkComponents;
 
 import io.reactivex.rxjava3.core.Single;
+import kotlin.Pair;
 import kotlin.Unit;
 
 import java.io.IOException;
@@ -85,14 +86,6 @@ public class CommunicationActions {
   }
 
   private static void startVoiceCall(@NonNull CallContext callContext, @NonNull Recipient recipient, @NonNull OnUserAlreadyInAnotherCall onUserAlreadyInAnotherCall) {
-    if (TelephonyUtil.isAnyPstnLineBusy(callContext.getContext())) {
-      Toast.makeText(callContext.getContext(),
-                     R.string.CommunicationActions_a_cellular_call_is_already_in_progress,
-                     Toast.LENGTH_SHORT)
-           .show();
-      return;
-    }
-
     if (recipient.isRegistered()) {
       AppDependencies.getSignalCallManager().isCallActive(new ResultReceiver(new Handler(Looper.getMainLooper())) {
         @Override
@@ -105,11 +98,15 @@ public class CommunicationActions {
           if (resultCode == 1) {
             ActiveCallData activeCallData = ActiveCallData.fromBundle(resultData);
             if (Objects.equals(activeCallData.getRecipientId(), recipient.getId())) {
-              startCallInternal(callContext, recipient, false, false);
+              returnToCallScreen(callContext);
             } else {
               onUserAlreadyInAnotherCall.onUserAlreadyInAnotherCall();
             }
           } else {
+            if (showToastIfPstnLineBusy(callContext)) {
+              return;
+            }
+
             MaterialAlertDialogBuilder dialogBuilder = new MaterialAlertDialogBuilder(callContext.getContext())
                 .setMessage(R.string.CommunicationActions_start_voice_call)
                 .setPositiveButton(R.string.CommunicationActions_call, (d, w) -> startCallInternal(callContext, recipient, false, false))
@@ -120,7 +117,7 @@ public class CommunicationActions {
           }
         }
       });
-    } else {
+    } else if (!showToastIfPstnLineBusy(callContext)) {
       startInsecureCall(callContext, recipient);
     }
   }
@@ -140,14 +137,6 @@ public class CommunicationActions {
   }
 
   private static void startVideoCall(@NonNull CallContext callContext, @NonNull Recipient recipient, boolean fromCallLink, @NonNull OnUserAlreadyInAnotherCall onUserAlreadyInAnotherCall) {
-    if (TelephonyUtil.isAnyPstnLineBusy(callContext.getContext())) {
-      Toast.makeText(callContext.getContext(),
-                     R.string.CommunicationActions_a_cellular_call_is_already_in_progress,
-                     Toast.LENGTH_SHORT)
-           .show();
-      return;
-    }
-
     AppDependencies.getSignalCallManager().isCallActive(new ResultReceiver(new Handler(Looper.getMainLooper())) {
       @Override
       protected void onReceiveResult(int resultCode, Bundle resultData) {
@@ -159,11 +148,11 @@ public class CommunicationActions {
         if (resultCode == 1) {
           ActiveCallData activeCallData = ActiveCallData.fromBundle(resultData);
           if (Objects.equals(activeCallData.getRecipientId(), recipient.getId())) {
-            startCallInternal(callContext, recipient, false, fromCallLink);
+            returnToCallScreen(callContext);
           } else {
             onUserAlreadyInAnotherCall.onUserAlreadyInAnotherCall();
           }
-        } else {
+        } else if (!showToastIfPstnLineBusy(callContext)) {
           startCallInternal(callContext, recipient, true, fromCallLink);
         }
       }
@@ -286,13 +275,19 @@ public class CommunicationActions {
     SimpleTask.run(SignalExecutors.BOUNDED, () -> {
       GroupRecord group = SignalDatabase.groups().getGroup(groupId).orElse(null);
 
-      return group != null && (group.isMember() || group.isTerminated()) ? Recipient.resolved(group.getRecipientId())
-                                                                         : null;
+      if (group != null && (group.isMember() || group.isTerminated())) {
+        boolean isPendingMember = group.isPendingMember(Recipient.self());
+        return new Pair<>(Recipient.resolved(group.getRecipientId()), isPendingMember);
+      } else {
+        return null;
+      }
     },
-    recipient -> {
-      if (recipient != null) {
-        CommunicationActions.startConversation(activity, recipient, null);
-        Toast.makeText(activity, R.string.GroupJoinBottomSheetDialogFragment_you_are_already_a_member, Toast.LENGTH_SHORT).show();
+    result -> {
+      if (result != null) {
+        CommunicationActions.startConversation(activity, result.getFirst(), null);
+        if (!result.getSecond()) {
+          Toast.makeText(activity, R.string.GroupJoinBottomSheetDialogFragment_you_are_already_a_member, Toast.LENGTH_SHORT).show();
+        }
       } else {
         GroupJoinBottomSheetDialogFragment.show(activity.getSupportFragmentManager(), groupInviteLinkUrl);
       }
@@ -416,6 +411,31 @@ public class CommunicationActions {
                               callContext.getContext().getString(R.string.ConversationActivity_calls_not_supported),
                               callContext.getContext().getString(R.string.ConversationActivity_this_device_does_not_appear_to_support_dial_actions));
     }
+  }
+
+  /**
+   * With telecom enabled our own calls also mark the line busy, so only check after confirming Signal has no active call.
+   */
+  private static boolean showToastIfPstnLineBusy(@NonNull CallContext callContext) {
+    if (TelephonyUtil.isAnyPstnLineBusy(callContext.getContext())) {
+      Toast.makeText(callContext.getContext(),
+                     R.string.CommunicationActions_a_cellular_call_is_already_in_progress,
+                     Toast.LENGTH_SHORT)
+           .show();
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Shows the active call screen without starting a call.
+   */
+  private static void returnToCallScreen(@NonNull CallContext callContext) {
+    callContext.startActivity(
+        new CallIntent.Builder(callContext.getContext())
+            .withIntentFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .build()
+    );
   }
 
   private static void startCallInternal(@NonNull CallContext callContext, @NonNull Recipient recipient, boolean isVideo, boolean fromCallLink) {

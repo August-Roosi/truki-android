@@ -10,6 +10,7 @@ import androidx.annotation.WorkerThread;
 import org.signal.core.models.ServiceId;
 import org.signal.core.models.ServiceId.ACI;
 import org.signal.core.models.ServiceId.PNI;
+import org.signal.core.models.recipients.RecipientId;
 import org.signal.core.util.StreamUtil;
 import org.signal.core.util.groups.GroupAlreadyExistsException;
 import org.signal.core.util.groups.GroupChangeBusyException;
@@ -51,6 +52,7 @@ import org.thoughtcrime.securesms.groups.v2.GroupInviteLinkUrl;
 import org.thoughtcrime.securesms.groups.v2.GroupLinkPassword;
 import org.thoughtcrime.securesms.groups.v2.processing.GroupUpdateResult;
 import org.thoughtcrime.securesms.groups.v2.processing.GroupsV2StateProcessor;
+import org.thoughtcrime.securesms.groups.v2.processing.TriggeringMessage;
 import org.thoughtcrime.securesms.jobs.ProfileUploadJob;
 import org.thoughtcrime.securesms.jobs.PushGroupSilentUpdateSendJob;
 import org.thoughtcrime.securesms.jobs.RequestGroupV2InfoJob;
@@ -59,7 +61,7 @@ import org.thoughtcrime.securesms.mms.MmsException;
 import org.thoughtcrime.securesms.mms.OutgoingMessage;
 import org.thoughtcrime.securesms.profiles.AvatarHelper;
 import org.thoughtcrime.securesms.recipients.Recipient;
-import org.thoughtcrime.securesms.recipients.RecipientId;
+import org.thoughtcrime.securesms.recipients.RecipientIds;
 import org.thoughtcrime.securesms.sms.MessageSender;
 import org.thoughtcrime.securesms.storage.StorageSyncHelper;
 import org.thoughtcrime.securesms.util.ProfileUtil;
@@ -746,7 +748,7 @@ final class GroupManagerV2 {
       try {
         List<RecipientId> ids = groupOperations.decryptAddMembers(change.addMembers)
                                                .stream()
-                                               .map(RecipientId::from)
+                                               .map(RecipientIds::from)
                                                .collect(Collectors.toList());
 
         for (RecipientId id : ids) {
@@ -854,12 +856,11 @@ final class GroupManagerV2 {
                                                   @NonNull Optional<GroupRecord> localRecord,
                                                   @Nullable GroupSecretParams groupSecretParams,
                                                   @Nullable byte[] signedGroupChange,
-                                                  @Nullable String serverGuid,
-                                                  @Nullable Long receivedTime)
+                                                  @Nullable TriggeringMessage triggeringMessage)
         throws IOException, GroupNotAMemberException
     {
       return GroupsV2StateProcessor.forGroup(serviceIds, groupMasterKey, groupSecretParams)
-                                   .updateLocalGroupToRevision(revision, timestamp, getDecryptedGroupChange(signedGroupChange), localRecord, serverGuid, receivedTime);
+                                   .updateLocalGroupToRevision(revision, timestamp, getDecryptedGroupChange(signedGroupChange), localRecord, triggeringMessage);
     }
 
     @WorkerThread
@@ -1454,7 +1455,7 @@ final class GroupManagerV2 {
   private static @NonNull List<RecipientId> getPendingMemberRecipientIds(@NonNull List<DecryptedPendingMember> newPendingMembersList) {
     return DecryptedGroupUtil.pendingToServiceIdList(newPendingMembersList)
                              .stream()
-                             .map(RecipientId::from)
+                             .map(RecipientIds::from)
                              .collect(Collectors.toList());
   }
 

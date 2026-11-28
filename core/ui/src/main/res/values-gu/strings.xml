@@ -46,7 +46,70 @@
     <!-- Title of the confirmation dialog shown before removing a sticker from the user\'s favorite stickers. -->
     <string name="StickerFavorites__remove_from_favorites_question">મનપસંદમાંથી દૂર કરવું છે?</string>
     <!-- Body of the confirmation dialog shown before removing a sticker from the user\'s favorite stickers. -->
-    <string name="StickerFavorites__you_cant_send_it_or_add_it_to_favorites_again">તમે લિંક કે સ્ટીકર મેસેજ વિના તેને ફરીથી મોકલી કે મનપસંદમાં ઉમેરી શકતા નથી.</string>
+    <string name="StickerFavorites__you_cant_send_it_or_add_it_to_favorites_again">જ્યાં સુધી તમારી પાસે પેક ઇન્સ્ટોલ કરેલું ન હોય અથવા તમારી પાસે લિંક કે સ્ટીકર મેસેજ ન હોય, ત્યાં સુધી તમે તેને ફરીથી મોકલી શકતા નથી કે મનપસંદમાં ઉમેરી શકતા નથી.</string>
     <!-- Button in the confirmation dialog that removes a sticker from the user\'s favorite stickers. Verb, imperative. -->
     <string name="StickerFavorites__remove">દૂર કરો</string>
+    <!-- Text shown when no preference label has been selected -->
+    <string name="preferences__none">કંઈ નહીં</string>
+    <string name="preferences_off">બંધ</string>
+    <string name="preferences_on">ચાલુ</string>
+    <string name="ExpireTimerSettingsFragment__set">સેટ</string>
+    <string name="CustomExpireTimerSelectorView__seconds">સેકન્ડ</string>
+    <string name="CustomExpireTimerSelectorView__minutes">મિનિટ</string>
+    <string name="CustomExpireTimerSelectorView__hours">કલાક</string>
+    <string name="CustomExpireTimerSelectorView__days">દિવસ</string>
+    <string name="CustomExpireTimerSelectorView__weeks">અઠવાડિયા</string>
+    <!-- expiration -->
+    <string name="expiration_off">બંધ</string>
+
+    <plurals name="expiration_seconds">
+        <item quantity="one">%1$d સેકન્ડ</item>
+        <item quantity="other">%1$d સેકન્ડ</item>
+    </plurals>
+
+    <string name="expiration_seconds_abbreviated">%1$dસે</string>
+
+    <plurals name="expiration_minutes">
+        <item quantity="one">%1$dમિનિટ</item>
+        <item quantity="other">%1$dમિનિટ</item>
+    </plurals>
+
+    <string name="expiration_minutes_abbreviated">%1$dમિ</string>
+
+    <plurals name="expiration_hours">
+        <item quantity="one">%1$dકલાક</item>
+        <item quantity="other">%1$dકલાક</item>
+    </plurals>
+
+    <string name="expiration_hours_abbreviated">%1$dક</string>
+
+    <plurals name="expiration_days">
+        <item quantity="one">%1$dદિવસ</item>
+        <item quantity="other">%1$dદિવસ</item>
+    </plurals>
+
+    <string name="expiration_days_abbreviated">%1$dદિ</string>
+
+    <plurals name="expiration_weeks">
+        <item quantity="one">%1$dઅઠવાડિયું</item>
+        <item quantity="other">%1$dઅઠવાડિયા</item>
+    </plurals>
+
+    <string name="expiration_weeks_abbreviated">%1$dઅ</string>
+    <string name="expiration_combined">%1$s %2$s</string>
+
+    <!-- LearnMoreTextView -->
+    <string name="LearnMoreTextView_learn_more">વધુ જાણો</string>
+
+    <string name="SpanUtil__read_more">વધુ વાંચો</string>
+
+    <!-- Dialogs -->
+    <!-- Content description for the button in a time picker dialog that switches from the clock face to typing the time -->
+    <string name="Dialogs__switch_to_text_input">ટેક્સ્ટ ઇનપુટ પર સ્વિચ કરો</string>
+    <!-- Content description for the button in a time picker dialog that switches from typing the time back to the clock face -->
+    <string name="Dialogs__switch_to_clock">ઘડિયાળ પર સ્વિચ કરો</string>
+
+    <!-- Chips -->
+    <!-- Accessibility action on a chip for something the user picked, such as a contact, that removes it. %1$s is the chip\'s label, such as the contact\'s name -->
+    <string name="Chips__remove_s">%1$s દૂર કરો</string>
 </resources>

@@ -9,9 +9,11 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -21,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.signal.core.ui.compose.DayNightPreviews
 import org.signal.core.ui.compose.Previews
+import org.signal.core.ui.compose.theme.SignalTheme
 import org.signal.glide.compose.GlideImage
 import org.signal.glide.compose.GlideImageScaleType
 import org.signal.glide.decryptableuri.DecryptableUri
@@ -45,11 +47,16 @@ import org.signal.core.ui.R as CoreUiR
 /**
  * A video page. Only the settled page holds a pooled player; inactive pages render a first-frame
  * thumbnail so that at most one ExoPlayer is ever reserved by the viewer.
+ *
+ * While [isReturningToSharedElement], the thumbnail is laid back over the player and the player is
+ * released once the thumbnail has pixels, so the shared element return never has a SurfaceView
+ * punching through it.
  */
 @Composable
 internal fun MediaViewerVideoPage(
   item: MediaViewerItem,
   isActive: Boolean,
+  isReturningToSharedElement: Boolean,
   playbackController: MediaViewerPlaybackController,
   onEvent: (MediaViewerEvent) -> Unit,
   modifier: Modifier = Modifier
@@ -62,13 +69,17 @@ internal fun MediaViewerVideoPage(
       .testTag(MediaViewerScreenTestTags.PAGE_VIDEO)
   ) {
     var firstFrameRendered by remember(isActive) { mutableStateOf(false) }
-    var thumbnailLoaded by remember { mutableStateOf(false) }
+    var thumbnailEverLoaded by remember { mutableStateOf(false) }
+    val showThumbnail = !isActive || !firstFrameRendered || isReturningToSharedElement
+    var thumbnailLoaded by remember(showThumbnail) { mutableStateOf(false) }
 
-    // The player must not exist until the thumbnail has pixels: attaching its SurfaceView punches
-    // a transparent hole through everything else the window has drawn (the host's transition
-    // image included), and that hole is exposed until both the thumbnail above it has rendered
-    // and the video has produced a frame.
-    if (isActive && thumbnailLoaded) {
+    // The player must only exist while the thumbnail above it has pixels: attaching its SurfaceView
+    // punches a transparent hole through everything else the window has drawn (the host's
+    // transition image included), and that hole is exposed until both the thumbnail above it has
+    // rendered and the video has produced a frame. Likewise on the way out, the player stays until
+    // the thumbnail covering it has rendered.
+    val showPlayer = isActive && thumbnailEverLoaded && !(isReturningToSharedElement && thumbnailLoaded)
+    if (showPlayer) {
       ActiveVideoPlayer(
         item = item,
         playbackController = playbackController,
@@ -78,11 +89,14 @@ internal fun MediaViewerVideoPage(
       )
     }
 
-    if (!isActive || !firstFrameRendered) {
+    if (showThumbnail) {
       VideoThumbnail(
         item = item,
         onEvent = onEvent,
-        onLoadCompleted = { thumbnailLoaded = true },
+        onLoadCompleted = {
+          thumbnailLoaded = true
+          thumbnailEverLoaded = true
+        },
         modifier = Modifier.fillMaxSize()
       )
     }
@@ -187,12 +201,19 @@ private fun VideoThumbnail(
     )
 
     if (!item.isVideoGif) {
-      Icon(
-        painter = painterResource(CoreUiR.drawable.symbol_play_24),
-        contentDescription = null,
-        tint = Color.White,
-        modifier = Modifier.size(48.dp)
-      )
+      Box(
+        modifier = Modifier
+          .size(56.dp)
+          .background(if (isSystemInDarkTheme()) SignalTheme.colors.colorTransparentInverse4 else SignalTheme.colors.colorTransparent4, CircleShape),
+        contentAlignment = Alignment.Center
+      ) {
+        Icon(
+          painter = painterResource(CoreUiR.drawable.symbol_play_fill_24),
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onSurface,
+          modifier = Modifier.size(32.dp)
+        )
+      }
     }
   }
 }
@@ -204,6 +225,7 @@ private fun MediaViewerVideoPagePreview() {
     MediaViewerVideoPage(
       item = MediaViewerPreviewFixtures.previewItem(contentType = "video/mp4"),
       isActive = false,
+      isReturningToSharedElement = false,
       playbackController = MediaViewerPlaybackController(),
       onEvent = {},
       modifier = Modifier.fillMaxSize()
