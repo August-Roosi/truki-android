@@ -374,7 +374,7 @@ private fun ThreadMessagesPage(threadId: Long, recipient: Recipient?) {
         },
         buttonSize = EdgeButtonSize.Medium
       ) {
-        Icon(painterResource(R.drawable.symbol_reply_24), contentDescription = stringResource(R.string.truki_wear_reply))
+        Icon(painterResource(R.drawable.symbol_reply_36), contentDescription = stringResource(R.string.truki_wear_reply))
       }
     }
   ) { contentPadding ->
@@ -473,7 +473,7 @@ private fun MessageBubble(
   ) {
     if (offset > 0f) {
       Icon(
-        painter = painterResource(R.drawable.symbol_reply_24),
+        painter = painterResource(R.drawable.symbol_reply_36),
         contentDescription = null,
         tint = MaterialTheme.colorScheme.primary.copy(alpha = (offset / replyThreshold).coerceAtMost(1f)),
         modifier = Modifier.align(Alignment.CenterStart).size(20.dp)
