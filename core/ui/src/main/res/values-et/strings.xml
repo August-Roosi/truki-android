@@ -46,7 +46,70 @@
     <!-- Title of the confirmation dialog shown before removing a sticker from the user\'s favorite stickers. -->
     <string name="StickerFavorites__remove_from_favorites_question">Kas eemaldada lemmikute hulgast?</string>
     <!-- Body of the confirmation dialog shown before removing a sticker from the user\'s favorite stickers. -->
-    <string name="StickerFavorites__you_cant_send_it_or_add_it_to_favorites_again">Sa ei saa seda saata ega uuesti lemmikute alla lisada ilma lingi või kleebise sõnumita.</string>
+    <string name="StickerFavorites__you_cant_send_it_or_add_it_to_favorites_again">Sa ei saa seda saata ega uuesti lemmikute alla lisada ilma paigaldatud komplekti, lingi või kleebise sõnumita.</string>
     <!-- Button in the confirmation dialog that removes a sticker from the user\'s favorite stickers. Verb, imperative. -->
     <string name="StickerFavorites__remove">Eemalda</string>
+    <!-- Text shown when no preference label has been selected -->
+    <string name="preferences__none">Puudub</string>
+    <string name="preferences_off">Väljas</string>
+    <string name="preferences_on">Sees</string>
+    <string name="ExpireTimerSettingsFragment__set">Määra</string>
+    <string name="CustomExpireTimerSelectorView__seconds">sekundid</string>
+    <string name="CustomExpireTimerSelectorView__minutes">minutid</string>
+    <string name="CustomExpireTimerSelectorView__hours">tunnid</string>
+    <string name="CustomExpireTimerSelectorView__days">päevad</string>
+    <string name="CustomExpireTimerSelectorView__weeks">nädalad</string>
+    <!-- expiration -->
+    <string name="expiration_off">Väljas</string>
+
+    <plurals name="expiration_seconds">
+        <item quantity="one">%1$d sekund</item>
+        <item quantity="other">%1$d sekundit</item>
+    </plurals>
+
+    <string name="expiration_seconds_abbreviated">%1$ds</string>
+
+    <plurals name="expiration_minutes">
+        <item quantity="one">%1$d minut</item>
+        <item quantity="other">%1$d minutit</item>
+    </plurals>
+
+    <string name="expiration_minutes_abbreviated">%1$dm</string>
+
+    <plurals name="expiration_hours">
+        <item quantity="one">%1$d tund</item>
+        <item quantity="other">%1$d tundi</item>
+    </plurals>
+
+    <string name="expiration_hours_abbreviated">%1$dt</string>
+
+    <plurals name="expiration_days">
+        <item quantity="one">%1$d päev</item>
+        <item quantity="other">%1$d päeva</item>
+    </plurals>
+
+    <string name="expiration_days_abbreviated">%1$dp</string>
+
+    <plurals name="expiration_weeks">
+        <item quantity="one">%1$d nädal</item>
+        <item quantity="other">%1$d nädalat</item>
+    </plurals>
+
+    <string name="expiration_weeks_abbreviated">%1$dn</string>
+    <string name="expiration_combined">%1$s %2$s</string>
+
+    <!-- LearnMoreTextView -->
+    <string name="LearnMoreTextView_learn_more">Rohkem infot</string>
+
+    <string name="SpanUtil__read_more">Loe rohkem</string>
+
+    <!-- Dialogs -->
+    <!-- Content description for the button in a time picker dialog that switches from the clock face to typing the time -->
+    <string name="Dialogs__switch_to_text_input">Lülitu teksti sisestamisele</string>
+    <!-- Content description for the button in a time picker dialog that switches from typing the time back to the clock face -->
+    <string name="Dialogs__switch_to_clock">Lülitu kellale</string>
+
+    <!-- Chips -->
+    <!-- Accessibility action on a chip for something the user picked, such as a contact, that removes it. %1$s is the chip\'s label, such as the contact\'s name -->
+    <string name="Chips__remove_s">Eemalda %1$s</string>
 </resources>

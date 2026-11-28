@@ -44,6 +44,16 @@
     <!-- Toast shown when the location the user picked for the Signal Login PDF refuses the write. -->
     <string name="SignalLoginViewDetailsScreen__cant_save_pdf_to_the_selected_location">PDF kann nicht am ausgewählten Speicherort gespeichert werden.</string>
 
+    <!-- Do not share warning sheet, shown before the user copies or saves their Signal Login -->
+    <!-- Title of the sheet warning the user not to share their Signal Login. -->
+    <string name="DoNotShareLoginBottomSheet__do_not_share_your_signal_login">Gib deinen Signal Login nicht an andere weiter</string>
+    <!-- Body of the warning sheet. The text inside the <b> tags is shown in bold; keep the tags around the equivalent phrase. -->
+    <string name="DoNotShareLoginBottomSheet__do_not_share_your_signal_login_with_anyone">Gib deinen Signal Login an niemanden weiter. Dadurch könnte jemand die Kontrolle über dein Konto übernehmen. <b>Signal wird dich nie per Nachricht</b> nach deiner Konto-ID oder deinem Wiederherstellungsschlüssel fragen. Antworte niemals auf eine Chat-Nachricht, die vorgibt, von Signal zu sein.</string>
+    <!-- Button acknowledging the warning and continuing with the copy or save the user started. -->
+    <string name="DoNotShareLoginBottomSheet__got_it">Verstanden</string>
+    <!-- Button opening a help article with more information about keeping the Signal Login safe. -->
+    <string name="DoNotShareLoginBottomSheet__learn_more">Mehr erfahren</string>
+
     <!-- Signal Login PDF -->
     <!-- Title at the top of the PDF that holds the user\'s Signal Login. -->
     <string name="SignalLoginPdf__your_signal_login">Dein Signal Login</string>

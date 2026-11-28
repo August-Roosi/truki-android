@@ -11,9 +11,11 @@ import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import net.zetetic.database.sqlcipher.SQLiteOpenHelper
-import org.signal.core.util.SqlUtil
+import org.signal.core.database.SqlUtil
+import org.signal.core.database.getTableRowCount
+import org.signal.core.database.withinTransaction
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Util
-import org.signal.core.util.getTableRowCount
 import org.signal.core.util.logging.Log
 import org.signal.core.util.readToList
 import org.signal.core.util.requireBoolean
@@ -23,12 +25,10 @@ import org.signal.core.util.requireLongOrNull
 import org.signal.core.util.requireNonNullString
 import org.signal.core.util.requireString
 import org.signal.core.util.toInt
-import org.signal.core.util.withinTransaction
-import org.thoughtcrime.securesms.crypto.DatabaseSecret
-import org.thoughtcrime.securesms.database.SqlCipherDatabaseHook
+import org.signal.storage.database.DatabaseSecret
+import org.signal.storage.database.SqlCipherDatabaseHook
+import org.signal.storage.database.SqlCipherLibraryLoader
 import org.thoughtcrime.securesms.database.SqlCipherDeletingErrorHandler
-import org.thoughtcrime.securesms.database.SqlCipherLibraryLoader
-import org.thoughtcrime.securesms.recipients.RecipientId
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -61,7 +61,7 @@ class ContactIndexDatabase private constructor(
 ) : SQLiteOpenHelper(
   application,
   indexFileName,
-  databaseSecret.asString(),
+  databaseSecret.asHex(),
   null,
   DATABASE_VERSION,
   0,
@@ -158,7 +158,7 @@ class ContactIndexDatabase private constructor(
 
       val name = "$FILE_PREFIX$RUN_ID-${instanceCounter.incrementAndGet()}$FILE_SUFFIX"
 
-      return ContactIndexDatabase(application, name, DatabaseSecret(Util.getSecretBytes(KEY_SIZE)))
+      return ContactIndexDatabase(application, name, DatabaseSecret.fromBytes(Util.getSecretBytes(KEY_SIZE)))
     }
 
     private fun deleteDatabaseFile(application: Application, databaseName: String) {

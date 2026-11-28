@@ -2,8 +2,10 @@ package org.thoughtcrime.securesms.storage
 
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
+import org.signal.appsettings.usernamelinks.UsernameQrCodeColorScheme
 import org.signal.core.models.ServiceId
 import org.signal.core.models.database.FavoriteStickerSyncRecord
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Hex
 import org.signal.core.util.UuidUtil
 import org.signal.core.util.isNotEmpty
@@ -11,8 +13,8 @@ import org.signal.core.util.isNullOrEmpty
 import org.signal.core.util.logging.Log
 import org.signal.libsignal.zkgroup.InvalidInputException
 import org.signal.libsignal.zkgroup.groups.GroupMasterKey
+import org.signal.storage.keyvalue.PhoneNumberPrivacyValues
 import org.thoughtcrime.securesms.components.settings.app.chats.folders.ChatFolderRecord
-import org.thoughtcrime.securesms.components.settings.app.usernamelinks.UsernameQrCodeColorScheme
 import org.thoughtcrime.securesms.conversation.colors.AvatarColor
 import org.thoughtcrime.securesms.database.GroupTable.ShowAsStoryState
 import org.thoughtcrime.securesms.database.IdentityTable.VerifiedStatus
@@ -30,11 +32,9 @@ import org.thoughtcrime.securesms.database.model.RecipientRecord
 import org.thoughtcrime.securesms.database.model.databaseprotos.InAppPaymentData
 import org.thoughtcrime.securesms.groups.BadGroupIdException
 import org.thoughtcrime.securesms.groups.GroupId
-import org.thoughtcrime.securesms.keyvalue.PhoneNumberPrivacyValues
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.notifications.profiles.NotificationProfile
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.whispersystems.signalservice.api.push.SignalServiceAddress
 import org.whispersystems.signalservice.api.storage.IAPSubscriptionId
 import org.whispersystems.signalservice.api.storage.SignalCallLinkRecord
@@ -144,11 +144,11 @@ object StorageSyncModels {
     val releaseChannelId = SignalStore.releaseChannel.releaseChannelRecipientId
     return records
       .filter { it.recipientType == RecipientType.GV1 || it.recipientType == RecipientType.GV2 || it.registered == RecipientTable.RegisteredState.REGISTERED || it.id == releaseChannelId }
-      .map { localToRemotePinnedConversation(it, releaseChannelId) }
+      .mapNotNull { localToRemotePinnedConversation(it, releaseChannelId) }
   }
 
   @JvmStatic
-  private fun localToRemotePinnedConversation(settings: RecipientRecord, releaseChannelId: RecipientId?): AccountRecord.PinnedConversation {
+  private fun localToRemotePinnedConversation(settings: RecipientRecord, releaseChannelId: RecipientId?): AccountRecord.PinnedConversation? {
     if (settings.id == releaseChannelId) {
       return AccountRecord.PinnedConversation(releaseNotes = AccountRecord.PinnedConversation.ReleaseNotes())
     }
@@ -168,8 +168,13 @@ object StorageSyncModels {
         )
       }
       RecipientType.GV2 -> {
+        val masterKey = settings.syncExtras.groupMasterKey
+        if (masterKey == null) {
+          Log.w(TAG, "Pinned GV2 recipient ${settings.id} is missing master key. Skipping.")
+          return null
+        }
         AccountRecord.PinnedConversation(
-          groupMasterKey = settings.syncExtras.groupMasterKey!!.serialize().toByteString()
+          groupMasterKey = masterKey.serialize().toByteString()
         )
       }
       else -> throw AssertionError("Unexpected group type!")

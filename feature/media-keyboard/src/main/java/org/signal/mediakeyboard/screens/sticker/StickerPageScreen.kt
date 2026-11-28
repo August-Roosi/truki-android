@@ -58,6 +58,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import org.signal.core.ui.compose.CollapsingBarsState
 import org.signal.core.ui.compose.DayNightPreviews
 import org.signal.core.ui.compose.Dialogs
 import org.signal.core.ui.compose.DropdownMenus
@@ -86,8 +87,8 @@ private val STICKER_CELL_SPACING = 12.dp
  *   search field, so the top bar can drop its now-redundant search icon.
  * @param contentPadding Space the grid starts its content within but still scrolls through, for a host that draws its
  *   own chrome over the page.
- * @param fullBleed Runs the grid beneath the pack rail too, which then slides over it, for a host that fills the screen.
- * @param gridState The sticker grid's scroll state, for a host whose own chrome follows the scroll.
+ * @param barsState For a full-screen host, overlays the pack rail on the grid and collapses it with the host's chrome.
+ * @param gridState The sticker grid's scroll state.
  * @param longPressMenu Opens a menu of what can be done with a long pressed sticker, for a host with nowhere of its
  *   own to offer it. Otherwise the long press is reported for the host to handle.
  */
@@ -98,7 +99,7 @@ fun StickerPageScreen(
   modifier: Modifier = Modifier,
   onSearchFieldRevealedChange: (Boolean) -> Unit = {},
   contentPadding: PaddingValues = PaddingValues(),
-  fullBleed: Boolean = false,
+  barsState: CollapsingBarsState? = null,
   gridState: LazyGridState = rememberLazyGridState(),
   longPressMenu: Boolean = false
 ) {
@@ -110,7 +111,7 @@ fun StickerPageScreen(
     PinnedRailLayout(
       rail = { StickerPackRail(state = state, onEvent = onEvent) },
       modifier = modifier,
-      railOverlaysContent = fullBleed,
+      barsState = barsState,
       contentAtTop = gridAtTop
     ) { railPadding ->
       StickerGrid(
@@ -368,7 +369,7 @@ private fun StickerGrid(
               StickerCell(
                 sticker = sticker,
                 isInFavorites = pack.id == StickerKeyboardRepository.FAVORITES_PACK_ID,
-                favoritesEnabled = state.favoritesEnabled,
+                moveToTopEnabled = state.moveToTopEnabled,
                 longPressMenu = longPressMenu,
                 allowAnimation = state.allowAnimation,
                 cellSize = cellSize,
@@ -536,7 +537,7 @@ private fun StickerPackHeaderPreview() {
 private fun StickerCell(
   sticker: KeyboardSticker,
   isInFavorites: Boolean,
-  favoritesEnabled: Boolean,
+  moveToTopEnabled: Boolean,
   longPressMenu: Boolean,
   allowAnimation: Boolean,
   cellSize: Dp,
@@ -557,7 +558,7 @@ private fun StickerCell(
           if (longPressMenu) {
             controller.show()
           } else {
-            onEvent(StickerPageScreenEvents.StickerLongPressed(sticker))
+            onEvent(StickerPageScreenEvents.StickerLongPressed(sticker, isInFavorites))
           }
         }
       )
@@ -576,7 +577,7 @@ private fun StickerCell(
       StickerCellMenu(
         sticker = sticker,
         isInFavorites = isInFavorites,
-        favoritesEnabled = favoritesEnabled,
+        moveToTopEnabled = moveToTopEnabled,
         controller = controller,
         onEvent = onEvent
       )
@@ -588,7 +589,7 @@ private fun StickerCell(
 private fun StickerCellMenu(
   sticker: KeyboardSticker,
   isInFavorites: Boolean,
-  favoritesEnabled: Boolean,
+  moveToTopEnabled: Boolean,
   controller: DropdownMenus.MenuController,
   onEvent: (StickerPageScreenEvents) -> Unit
 ) {
@@ -616,7 +617,7 @@ private fun StickerCellMenu(
       }
     )
 
-    if (isInFavorites) {
+    if (moveToTopEnabled && isInFavorites) {
       DropdownMenus.ItemWithIcon(
         menuController = controller,
         imageVector = SignalIcons.Transfer.imageVector,
@@ -627,7 +628,7 @@ private fun StickerCellMenu(
       )
     }
 
-    if (favoritesEnabled && sticker.isFavorite) {
+    if (sticker.isFavorite) {
       DropdownMenus.ItemWithIcon(
         menuController = controller,
         imageVector = SignalIcons.FavoriteOff.imageVector,
@@ -636,7 +637,7 @@ private fun StickerCellMenu(
           onEvent(StickerPageScreenEvents.RemoveStickerFromFavoritesClicked(sticker))
         }
       )
-    } else if (favoritesEnabled) {
+    } else {
       DropdownMenus.ItemWithIcon(
         menuController = controller,
         imageVector = SignalIcons.Favorite.imageVector,

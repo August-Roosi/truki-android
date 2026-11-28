@@ -19,6 +19,7 @@ import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
@@ -34,12 +35,12 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.contacts.index.ContactIndexBuildResult
 import org.thoughtcrime.securesms.contacts.index.ContactIndexRecord
 import org.thoughtcrime.securesms.contacts.index.ContactIndexType
 import org.thoughtcrime.securesms.contactshare.SharedContactSource
 import org.thoughtcrime.securesms.contactshare.screens.selectcontact.SelectContactState.ContactsPermissionState
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.testing.CoroutineDispatcherRule
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -66,6 +67,12 @@ class SelectContactViewModelTest {
 
     assertThat(viewModel.state.value.isLoading).isFalse()
     assertThat(viewModel.state.value.indexCount).isEqualTo(2)
+  }
+
+  @Test
+  fun `the prefer system contact photos setting is published for the rows`() = runTest(testDispatcher) {
+    assertThat(SelectContactViewModel(fakeSource(preferSystemContactPhotos = true)).state.value.preferSystemContactPhotos).isTrue()
+    assertThat(SelectContactViewModel(fakeSource(preferSystemContactPhotos = false)).state.value.preferSystemContactPhotos).isFalse()
   }
 
   @Test
@@ -370,9 +377,12 @@ class SelectContactViewModelTest {
   private fun fakeSource(
     buildResult: ContactIndexBuildResult = ContactIndexBuildResult.Success(0),
     contacts: List<ContactIndexRecord> = emptyList(),
-    resolvesTo: SharedContactSource? = SharedContactSource.SignalContact(RecipientId.from(1))
+    resolvesTo: SharedContactSource? = SharedContactSource.SignalContact(RecipientId.from(1)),
+    preferSystemContactPhotos: Boolean = false
   ): ContactIndexSource {
     val source: ContactIndexSource = mockk(relaxUnitFun = true)
+
+    every { source.preferSystemContactPhotos } returns preferSystemContactPhotos
 
     coEvery { source.build() } returns buildResult
     coEvery { source.count() } returns contacts.size

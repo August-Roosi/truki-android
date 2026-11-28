@@ -37,7 +37,7 @@ import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.util.MediaUtil
 import org.thoughtcrime.securesms.notifications.MarkReadReceiver
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
+import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.sms.MessageSender
 import kotlin.time.Duration.Companion.seconds
 
@@ -98,7 +98,7 @@ object TrukiWearRepository {
    * connection open. Uses upstream's existing "stay connected" setting.
    */
   fun ensureWebsocketMode() {
-    if (SignalStore.settings.forceWebsocketMode.isEnabled) {
+    if (SignalStore.settings.forceWebsocketMode.shouldStayConnected(fcmEnabled = true)) {
       return
     }
     SignalStore.settings.forceWebsocketMode = ForceWebsocketMode.ENABLED_BY_USER

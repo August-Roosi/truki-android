@@ -246,6 +246,7 @@ internal fun MediaEditScreen(
     HorizontalPager(
       state = pagerState,
       modifier = Modifier.fillMaxSize(),
+      key = { state.selectedMedia[it].uri },
       snapPosition = SnapPosition.Center,
       userScrollEnabled = !isInteracting
     ) { index ->
@@ -440,6 +441,7 @@ internal fun MediaEditScreen(
               selectedMedia = state.selectedMedia,
               pagerState = pagerState,
               enabled = !isInteracting,
+              thumbnailOverride = imageControllers::thumbnailOverride,
               onThumbnailClick = { index ->
                 if (pagerState.currentPage == index) {
                   onEvent(MediaEditScreenEvents.RemoveMedia(state.selectedMedia[index]))
